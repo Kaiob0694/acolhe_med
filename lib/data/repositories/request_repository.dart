@@ -1,11 +1,10 @@
-import '../models/patient.dart';
 import '../models/patient_request.dart';
 import '../models/request_category.dart';
 
 /// Contrato de acesso aos dados. Hoje usamos a versão mock;
 /// depois é só criar uma implementação com API/Firebase.
+/// (O paciente logado vem de [Session], preenchida no login.)
 abstract class RequestRepository {
-  Future<Patient> getCurrentPatient();
   Future<List<PatientRequest>> getRequests();
   Future<PatientRequest> sendRequest({
     required RequestCategory category,
@@ -24,16 +23,6 @@ class MockRequestRepository implements RequestRepository {
       status: RequestStatus.attended,
     ),
   ];
-
-  @override
-  Future<Patient> getCurrentPatient() async {
-    return Patient(
-      id: 'p1',
-      name: 'Kaio',
-      bed: '204-A',
-      admissionDate: DateTime(2026, 11, 9),
-    );
-  }
 
   @override
   Future<List<PatientRequest>> getRequests() async {

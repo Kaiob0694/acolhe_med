@@ -4,6 +4,7 @@ import '../../data/models/patient.dart';
 import '../../data/models/patient_request.dart';
 import '../../data/models/request_category.dart';
 import '../../data/repositories/request_repository.dart';
+import '../../data/services/session.dart';
 
 /// Controller simples com ChangeNotifier (sem pacotes externos).
 /// Quando o projeto crescer, dá para trocar por Provider/Riverpod/Bloc.
@@ -21,7 +22,7 @@ class HomeController extends ChangeNotifier {
   Future<void> load() async {
     loading = true;
     notifyListeners();
-    patient = await _repository.getCurrentPatient();
+    patient = Session.currentPatient;
     requests = await _repository.getRequests();
     loading = false;
     notifyListeners();

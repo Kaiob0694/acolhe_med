@@ -3,12 +3,14 @@ class Patient {
   final String name;
   final String bed;
   final DateTime admissionDate;
+  final String attendanceNumber;
 
   const Patient({
     required this.id,
     required this.name,
     required this.bed,
     required this.admissionDate,
+    required this.attendanceNumber,
   });
 
   factory Patient.fromJson(Map<String, dynamic> json) => Patient(
@@ -16,6 +18,7 @@ class Patient {
         name: json['name'] as String,
         bed: json['bed'] as String,
         admissionDate: DateTime.parse(json['admission_date'] as String),
+        attendanceNumber: json['attendance_number'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -23,5 +26,6 @@ class Patient {
         'name': name,
         'bed': bed,
         'admission_date': admissionDate.toIso8601String(),
+        'attendance_number': attendanceNumber,
       };
 }

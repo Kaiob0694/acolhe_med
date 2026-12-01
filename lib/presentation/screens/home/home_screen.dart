@@ -5,6 +5,7 @@ import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../data/models/request_category.dart';
+import '../../../data/services/session.dart';
 import '../../controllers/home_controller.dart';
 import '../../widgets/category_card.dart';
 import '../../widgets/emergency_button.dart';
@@ -25,7 +26,40 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    if (!Session.isLoggedIn) {
+      // Sem login: volta para a tela de login.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          Navigator.pushReplacementNamed(context, AppRoutes.login);
+        }
+      });
+      return;
+    }
     _controller.load();
+  }
+
+  Future<void> _logout() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text(AppStrings.logoutTitle),
+        content: const Text(AppStrings.logoutMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text(AppStrings.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(110, 44)),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(AppStrings.logout),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    Session.end();
+    Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (_) => false);
   }
 
   @override
@@ -105,6 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       patientName: patient.name,
                       notifications: _controller.unreadNotifications,
                       onNotificationsTap: _controller.clearNotifications,
+                      onLogoutTap: _logout,
                     ),
                     const SizedBox(height: 24),
                     PatientInfoCard(patient: patient),

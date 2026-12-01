@@ -4,6 +4,23 @@ class AppStrings {
   static const appName = 'AcolheMed';
   static const slogan = 'Sua saúde, acolhida em cada conexão.';
 
+  // Login
+  static const welcome = 'Bem-vindo(a)!';
+  static const loginSubtitle =
+      'Informe o número do seu atendimento para continuar.';
+  static const attendanceNumber = 'Número de atendimento';
+  static const attendanceRequired = 'Informe o número de atendimento.';
+  static const attendanceTooShort = 'O número deve ter 6 dígitos.';
+  static const attendanceNotFound =
+      'Número de atendimento não encontrado. Confira com a recepção.';
+  static const genericError = 'Algo deu errado. Tente novamente.';
+  static const enter = 'Entrar';
+  static const loginHelp =
+      'O número de atendimento está na sua pulseira ou com a recepção.';
+  static const logout = 'Sair';
+  static const logoutTitle = 'Sair do app?';
+  static const logoutMessage = 'Você precisará informar o atendimento de novo.';
+
   // Home
   static const greeting = 'Olá';
   static const howCanWeHelp = 'Como podemos ajudar hoje?';

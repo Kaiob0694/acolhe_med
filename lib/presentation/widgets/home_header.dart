@@ -11,11 +11,13 @@ class HomeHeader extends StatelessWidget {
     required this.patientName,
     required this.notifications,
     required this.onNotificationsTap,
+    required this.onLogoutTap,
   });
 
   final String patientName;
   final int notifications;
   final VoidCallback onNotificationsTap;
+  final VoidCallback onLogoutTap;
 
   @override
   Widget build(BuildContext context) {
@@ -26,9 +28,19 @@ class HomeHeader extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             const AcolheMedLogo(),
-            _NotificationButton(
-              count: notifications,
-              onTap: onNotificationsTap,
+            Row(
+              children: [
+                IconButton(
+                  tooltip: AppStrings.logout,
+                  onPressed: onLogoutTap,
+                  icon: const Icon(Icons.logout, color: AppColors.blue),
+                ),
+                const SizedBox(width: 4),
+                _NotificationButton(
+                  count: notifications,
+                  onTap: onNotificationsTap,
+                ),
+              ],
             ),
           ],
         ),
