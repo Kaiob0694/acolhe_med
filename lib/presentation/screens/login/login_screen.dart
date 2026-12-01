@@ -265,6 +265,7 @@ class _LoginScreenState extends State<LoginScreen>
               ],
               const SizedBox(height: 12),
               SizedBox(
+                width: double.infinity,   // ← largura total do campo (botão centralizado)
                 height: 48,
                 child: OutlinedButton(
                   onPressed: _controller.loading ? null : _submit,
