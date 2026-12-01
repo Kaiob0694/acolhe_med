@@ -37,7 +37,8 @@ class AppTextStyles {
 
   static const categorySubtitle = TextStyle(
     fontSize: 11,
-    color: AppColors.textSubtitle,
+    fontWeight: FontWeight.w600,
+    color: Color(0xFF555555),
   );
 
   static const emergency = TextStyle(

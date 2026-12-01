@@ -9,12 +9,16 @@ import '../../data/models/patient.dart';
 class PatientInfoCard extends StatelessWidget {
   const PatientInfoCard({super.key, required this.patient});
 
+  /// Altura fixa — a home usa isso para posicionar o fundo do cabeçalho.
+  static const double height = 88;
+
   final Patient patient;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      height: height,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(32),

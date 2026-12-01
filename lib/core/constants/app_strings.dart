@@ -14,7 +14,8 @@ class AppStrings {
   static const attendanceNotFound =
       'Número de atendimento não encontrado. Confira com a recepção.';
   static const genericError = 'Algo deu errado. Tente novamente.';
-  static const enter = 'Entrar';
+  static const enter = 'Acessar';
+  static const loginTitle = 'Login';
   static const loginHelp =
       'O número de atendimento está na sua pulseira ou com a recepção.';
   static const logout = 'Sair';

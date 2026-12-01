@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/constants/app_strings.dart';
 import '../../../core/routes/app_routes.dart';
@@ -9,7 +10,9 @@ import '../../../data/services/session.dart';
 import '../../controllers/home_controller.dart';
 import '../../widgets/category_card.dart';
 import '../../widgets/emergency_button.dart';
+import '../../widgets/entrance_animation.dart';
 import '../../widgets/home_header.dart';
+import '../../widgets/home_header_background.dart';
 import '../../widgets/patient_info_card.dart';
 import '../../widgets/request_tile.dart';
 
@@ -38,6 +41,12 @@ class _HomeScreenState extends State<HomeScreen> {
     _controller.load();
   }
 
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
   Future<void> _logout() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -60,12 +69,6 @@ class _HomeScreenState extends State<HomeScreen> {
     if (confirmed != true || !mounted) return;
     Session.end();
     Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (_) => false);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
   }
 
   Future<void> _openCategory(RequestCategory category) async {
@@ -117,44 +120,78 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: ListenableBuilder(
-        listenable: _controller,
-        builder: (context, _) {
-          final patient = _controller.patient;
-          if (_controller.loading || patient == null) {
-            return const Center(child: CircularProgressIndicator());
-          }
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: ListenableBuilder(
+          listenable: _controller,
+          builder: (context, _) {
+            final patient = _controller.patient;
+            if (_controller.loading || patient == null) {
+              return const Center(child: CircularProgressIndicator());
+            }
 
-          return Container(
-            decoration:
-                const BoxDecoration(gradient: AppColors.headerGradient),
-            child: SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    HomeHeader(
-                      patientName: patient.name,
-                      notifications: _controller.unreadNotifications,
-                      onNotificationsTap: _controller.clearNotifications,
-                      onLogoutTap: _logout,
+            final padding = MediaQuery.paddingOf(context);
+
+            return SingleChildScrollView(
+              padding: EdgeInsets.only(bottom: padding.bottom + 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Topo: fundo em gradiente + cabeçalho + card do leito
+                  Stack(
+                    children: [
+                      Positioned.fill(
+                        bottom: PatientInfoCard.height / 2,
+                        child: const HomeHeaderBackground(),
+                      ),
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(20, padding.top + 22, 20, 0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            HomeHeader(
+                              patientName: patient.name,
+                              notifications: _controller.unreadNotifications,
+                              onNotificationsTap:
+                                  _controller.clearNotifications,
+                              onLogoutTap: _logout,
+                            ),
+                            const SizedBox(height: 24),
+                            EntranceAnimation(
+                              child: PatientInfoCard(patient: patient),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 30),
+                        EntranceAnimation(
+                          delay: const Duration(milliseconds: 150),
+                          child: EmergencyButton(onPressed: _confirmEmergency),
+                        ),
+                        const SizedBox(height: 48),
+                        _CategoryGrid(onTap: _openCategory),
+                        const SizedBox(height: 40),
+                        _RequestsSection(controller: _controller),
+                      ],
                     ),
-                    const SizedBox(height: 24),
-                    PatientInfoCard(patient: patient),
-                    const SizedBox(height: 28),
-                    _CategoryGrid(onTap: _openCategory),
-                    const SizedBox(height: 24),
-                    EmergencyButton(onPressed: _confirmEmergency),
-                    const SizedBox(height: 28),
-                    _RequestsSection(controller: _controller),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
@@ -178,9 +215,14 @@ class _CategoryGrid extends StatelessWidget {
             for (final category in RequestCategory.values)
               SizedBox(
                 width: itemWidth,
-                child: CategoryCard(
-                  category: category,
-                  onTap: () => onTap(category),
+                child: EntranceAnimation(
+                  delay: Duration(
+                    milliseconds: 300 + category.index * 80,
+                  ),
+                  child: CategoryCard(
+                    category: category,
+                    onTap: () => onTap(category),
+                  ),
                 ),
               ),
           ],
