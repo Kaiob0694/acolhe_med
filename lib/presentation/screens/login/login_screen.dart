@@ -150,11 +150,11 @@ class _LoginScreenState extends State<LoginScreen>
               // Logo do cabeçalho do login
               if (headerLogoOpacity > 0)
                 Positioned(
-                  left: w * 0.13,
-                  top: headerH * 0.30,
+                  left: w * 0.10,
+                  top: headerH * 0.35,
                   child: Opacity(
                     opacity: headerLogoOpacity,
-                    child: const AnimatedAcolheMedLogo(height: 76),
+                    child: const AnimatedAcolheMedLogo(height: 110),
                   ),
                 ),
 
