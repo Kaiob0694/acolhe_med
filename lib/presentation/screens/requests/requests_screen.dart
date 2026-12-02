@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_strings.dart';
 import '../../../data/models/patient_request.dart';
-import '../../../data/repositories/request_repository.dart';
+import '../../../data/repositories/repositories.dart';
 import '../../widgets/request_tile.dart';
 
 class RequestsScreen extends StatefulWidget {
@@ -13,23 +13,21 @@ class RequestsScreen extends StatefulWidget {
 }
 
 class _RequestsScreenState extends State<RequestsScreen> {
-  // TODO: compartilhar o mesmo repositório da Home (Provider/get_it).
-  final RequestRepository _repository = MockRequestRepository();
-  late Future<List<PatientRequest>> _future;
-
-  @override
-  void initState() {
-    super.initState();
-    _future = _repository.getRequests();
-  }
+  // Mesmo repositório da Home e mesma fonte em tempo real:
+  // quando a enfermagem atende, o status muda aqui sozinho.
+  late final Stream<List<PatientRequest>> _stream =
+      Repositories.requests.watchRequests();
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text(AppStrings.myRequests)),
-      body: FutureBuilder<List<PatientRequest>>(
-        future: _future,
+      body: StreamBuilder<List<PatientRequest>>(
+        stream: _stream,
         builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const Center(child: Text(AppStrings.genericError));
+          }
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }

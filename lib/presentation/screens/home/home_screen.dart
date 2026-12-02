@@ -78,9 +78,9 @@ class _HomeScreenState extends State<HomeScreen> {
       arguments: category,
     );
     if (result is String) {
-      await _controller.sendRequest(category, result);
+      final ok = await _controller.sendRequest(category, result);
       if (!mounted) return;
-      _showMessage(AppStrings.requestSent);
+      _showMessage(ok ? AppStrings.requestSent : AppStrings.sendFailed);
     }
   }
 
@@ -107,9 +107,9 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
     if (confirmed != true) return;
-    await _controller.sendEmergency();
+    final ok = await _controller.sendEmergency();
     if (!mounted) return;
-    _showMessage(AppStrings.emergencySent);
+    _showMessage(ok ? AppStrings.emergencySent : AppStrings.emergencyFailed);
   }
 
   void _showMessage(String text) {

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "755538407347",
+    "project_id": "acolhemed-c3222",
+    "storage_bucket": "acolhemed-c3222.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:755538407347:android:a3dee970d64317c2bd25c6",
+        "android_client_info": {
+          "package_name": "com.example.acolhe_med"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyClnjyOZow_F_quoQvUvr1FqzB7Ima6Fz8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

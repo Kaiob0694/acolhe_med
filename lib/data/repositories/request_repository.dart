@@ -1,16 +1,33 @@
+import 'dart:async';
+
 import '../models/patient_request.dart';
 import '../models/request_category.dart';
 
-/// Contrato de acesso aos dados. Hoje usamos a versão mock;
-/// depois é só criar uma implementação com API/Firebase.
+/// Contrato de acesso aos dados. Há duas implementações:
+/// [MockRequestRepository] (dados em memória, para testes) e
+/// `FirestoreRequestRepository` (tempo real, usada quando o Firebase está configurado).
 /// (O paciente logado vem de [Session], preenchida no login.)
 abstract class RequestRepository {
   Future<List<PatientRequest>> getRequests();
+
+  /// Emite a lista do paciente logado sempre que algo muda
+  /// (inclusive quando a enfermagem muda o status no painel).
+  Stream<List<PatientRequest>> watchRequests();
+
   Future<PatientRequest> sendRequest({
     required RequestCategory category,
     required String description,
   });
   Future<PatientRequest> sendEmergency();
+}
+
+/// Falha ao enviar uma solicitação (sem internet, tempo esgotado, etc.).
+class RequestSendException implements Exception {
+  const RequestSendException([this.message = 'Não foi possível enviar.']);
+  final String message;
+
+  @override
+  String toString() => 'RequestSendException: $message';
 }
 
 class MockRequestRepository implements RequestRepository {
@@ -23,12 +40,21 @@ class MockRequestRepository implements RequestRepository {
       status: RequestStatus.attended,
     ),
   ];
+  final _changes = StreamController<void>.broadcast();
 
   @override
   Future<List<PatientRequest>> getRequests() async {
     final list = [..._requests];
     list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return list;
+  }
+
+  @override
+  Stream<List<PatientRequest>> watchRequests() async* {
+    yield await getRequests();
+    await for (final _ in _changes.stream) {
+      yield await getRequests();
+    }
   }
 
   @override
@@ -44,6 +70,7 @@ class MockRequestRepository implements RequestRepository {
       createdAt: DateTime.now(),
     );
     _requests.add(request);
+    _changes.add(null);
     return request;
   }
 
@@ -57,6 +84,7 @@ class MockRequestRepository implements RequestRepository {
       createdAt: DateTime.now(),
     );
     _requests.add(request);
+    _changes.add(null);
     return request;
   }
 }

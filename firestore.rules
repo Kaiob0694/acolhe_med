@@ -1,0 +1,40 @@
+rules_version = '2';
+
+// Regras do Cloud Firestore do AcolheMed.
+//
+// - App do paciente (login anônimo): só CRIA solicitações próprias e só LÊ as suas.
+// - Painel da enfermagem: contas com a claim `nurse: true` leem tudo e mudam o status.
+//   (Veja dashboard/LEIA-ME.md, passo "Criar as contas da enfermagem".)
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isNurse()  { return signedIn() && request.auth.token.nurse == true; }
+
+    match /requests/{id} {
+      // Paciente: só as próprias. Enfermagem: todas.
+      allow read: if isNurse()
+        || (signedIn() && resource.data.authUid == request.auth.uid);
+
+      // Criação: sempre pendente, com o uid de quem enviou e só os campos esperados.
+      allow create: if signedIn()
+        && request.resource.data.authUid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly([
+             'authUid', 'patientId', 'patientName', 'bed', 'category',
+             'isEmergency', 'description', 'status', 'createdAt'])
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 300
+        && request.resource.data.createdAt == request.time;
+
+      // Só a enfermagem muda o status (e só esses campos).
+      allow update: if isNurse()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'updatedAt', 'attendedBy'])
+        && request.resource.data.status in ['pending', 'inProgress', 'attended'];
+
+      allow delete: if false;
+    }
+  }
+}
