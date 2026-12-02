@@ -38,12 +38,16 @@ class AppStrings {
   static const observationHint = 'Observação (opcional)';
   static const requestSent = 'Solicitação enviada para a enfermagem.';
   static const selectOption = 'Selecione uma opção para continuar.';
+  static const sendFailed =
+      'Não foi possível enviar. Verifique a conexão e tente de novo.';
 
   // Emergência
   static const emergencyTitle = 'Chamar emergência?';
   static const emergencyMessage =
       'A equipe de enfermagem será avisada imediatamente.';
   static const emergencySent = 'Emergência enviada! A equipe está a caminho.';
+  static const emergencyFailed =
+      'A emergência NÃO foi enviada. Use a campainha do leito ou chame a equipe.';
   static const cancel = 'Cancelar';
   static const confirm = 'Confirmar';
 }
