@@ -5,158 +5,220 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>AcolheMed — Painel da Enfermagem</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3c8c'/%3E%3Cpath d='M16 25s-8-5-8-11a4.5 4.5 0 0 1 8-2.7A4.5 4.5 0 0 1 24 14c0 6-8 11-8 11z' fill='%2300c46a'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
+      /* Paleta do app (lib/core/theme/app_colors.dart) */
       --blue: #0b3c8c;
       --blue-light: #0a6cf0;
+      --blue-dark: #062f6e;
       --green: #16a34a;
       --green-dark: #0f5c3a;
+      --green-light: #00c46a;
+      --bg: #ebebeb;
+      --header-top: #bfd9f5;
+      --card: #ffffff;
+      --card-border: #dddddd;
+      --text: #1f2a3a;
+      --muted: #5f6b7a;
       --red: #b00020;
       --amber: #f5b301;
-      --bg: #ebeff4;
-      --card: #ffffff;
-      --border: #d5dbe3;
-      --text: #1b2430;
-      --muted: #5b6676;
+      --success-bg: #d5f0d8;
+      --success-icon: #5ce07a;
+      --pending-bg: #fff3cd;
+      --grad-blue: linear-gradient(135deg, var(--blue-light), var(--blue-dark));
+      --grad-green: linear-gradient(135deg, var(--green), var(--green-dark));
+      --grad-emergency: linear-gradient(90deg, var(--blue-light), var(--blue-dark) 45%, var(--green-light));
+      --grad-alert: linear-gradient(135deg, #e0183c, #8f0019);
+      --shadow: 0 6px 18px rgba(11, 60, 140, .10);
+      --font: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     }
     * { box-sizing: border-box; }
     html, body { height: 100%; margin: 0; }
     body {
-      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-      background: var(--bg);
+      font-family: var(--font);
+      background: linear-gradient(180deg, var(--header-top) 0, var(--bg) 300px) no-repeat, var(--bg);
       color: var(--text);
       display: flex;
       flex-direction: column;
       overflow: hidden;
     }
 
-    /* ---------- Topo ---------- */
+    /* ---------- Cabeçalho ---------- */
     header {
-      background: linear-gradient(90deg, var(--blue-light), var(--blue) 55%, var(--green-dark));
-      color: #fff;
-      padding: 12px 24px;
       display: flex;
       align-items: center;
-      gap: 24px;
+      gap: 22px;
+      padding: 14px 28px 6px;
       flex-wrap: wrap;
     }
-    header h1 { font-size: 22px; margin: 0; font-weight: 700; letter-spacing: .2px; }
-    header h1 small { display: block; font-size: 13px; font-weight: 400; opacity: .85; }
-    .counters { display: flex; gap: 12px; margin-left: auto; }
-    .counter {
-      background: rgba(255,255,255,.16);
-      border-radius: 12px;
-      padding: 6px 16px;
-      text-align: center;
-      min-width: 110px;
-    }
-    .counter b { display: block; font-size: 30px; line-height: 1.1; }
-    .counter span { font-size: 12px; opacity: .9; }
-    .counter.alert { background: var(--red); animation: pulse 1s infinite; }
-    .clock { font-size: 34px; font-variant-numeric: tabular-nums; font-weight: 600; }
-    .tools { display: flex; gap: 8px; }
+    .logo { height: 62px; width: auto; display: block; }
+    .title h1 { margin: 0; font-size: 26px; font-weight: 700; color: var(--blue); line-height: 1.15; }
+    .title p { margin: 2px 0 0; font-size: 14px; color: #3a3a3a; }
+    .spacer { flex: 1; }
+    .clock-wrap { text-align: right; line-height: 1.1; }
+    .clock { font-size: 40px; font-weight: 700; color: var(--blue); font-variant-numeric: tabular-nums; }
+    .date { font-size: 13px; color: var(--green-dark); font-weight: 600; }
+    .date::first-letter { text-transform: uppercase; }
+    .tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .tools button, .tools .pill {
-      background: rgba(255,255,255,.18);
-      color: #fff;
-      border: 1px solid rgba(255,255,255,.35);
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 14px;
+      background: rgba(255, 255, 255, .85);
+      color: var(--blue);
+      border: 1px solid var(--card-border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font: 600 13px var(--font);
       cursor: pointer;
+      box-shadow: 0 2px 6px rgba(11, 60, 140, .08);
     }
-    .tools button:hover { background: rgba(255,255,255,.3); }
-    .tools .pill { cursor: default; }
-    .live-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #5ce07a; margin-right: 6px; }
-    .live-dot.off { background: #ff6b6b; }
+    .tools button:hover { background: #fff; }
+    .tools .pill { cursor: default; color: var(--green-dark); }
+    .live-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--success-icon); margin-right: 7px; box-shadow: 0 0 0 3px rgba(92, 224, 122, .3); }
+    .live-dot.off { background: #ff5c6c; box-shadow: 0 0 0 3px rgba(255, 92, 108, .3); }
+
+    /* ---------- Cartão de resumo (estilo "Leito | Internação") ---------- */
+    .stats {
+      margin: 10px 28px 0;
+      background: #fff;
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--card-border);
+      display: flex;
+      align-items: stretch;
+    }
+    .counter { flex: 1; padding: 12px 24px; display: flex; align-items: center; gap: 16px; }
+    .counter + .counter { border-left: 1px solid var(--card-border); }
+    .counter .ico {
+      width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center;
+      font-size: 26px; background: var(--grad-blue); color: #fff; flex: none;
+    }
+    .counter.c-pending .ico { background: linear-gradient(135deg, #f7c52e, #d99a00); }
+    .counter.c-progress .ico { background: var(--grad-green); }
+    .counter.c-emergency .ico { background: var(--grad-alert); }
+    .counter span { display: block; font-size: 13px; color: var(--muted); font-weight: 500; }
+    .counter b { display: block; font-size: 34px; line-height: 1.05; color: var(--blue); font-weight: 700; }
+    .counter.c-emergency.alert b { color: var(--red); }
+    .counter.c-emergency.alert { animation: pulse 1s infinite; }
+
+    /* ---------- Faixa de emergência (gradiente da marca) ---------- */
+    .emergency-bar {
+      margin: 14px 28px 0;
+      border-radius: 28px;
+      background: var(--grad-emergency);
+      color: #fff;
+      padding: 14px 28px;
+      display: none;
+      align-items: center;
+      gap: 18px;
+      box-shadow: 0 10px 24px rgba(10, 108, 240, .35);
+      animation: glow 1.2s infinite;
+    }
+    .emergency-bar.show { display: flex; }
+    .emergency-bar svg { width: 46px; height: 46px; flex: none; }
+    .emergency-bar .big { font-size: 32px; font-weight: 700; letter-spacing: .3px; }
+    .emergency-bar .emg-who { font-size: 20px; font-weight: 500; color: #fff; }
 
     /* ---------- Faixas de aviso ---------- */
-    .banner { display: none; padding: 12px 24px; font-size: 18px; font-weight: 600; text-align: center; }
+    .banner { display: none; margin: 14px 28px 0; padding: 12px 22px; font-size: 16px; font-weight: 600; text-align: center; border-radius: 18px; }
     .banner.show { display: block; }
     #offlineBanner { background: var(--red); color: #fff; animation: pulse 1.2s infinite; }
-    #soundBanner { background: var(--amber); color: #3a2c00; cursor: pointer; }
+    #soundBanner { background: var(--pending-bg); color: #6b4e00; cursor: pointer; border: 1px solid #f1d98a; }
     #errorBanner { background: #fde8ea; color: var(--red); }
 
     /* ---------- Quadro ---------- */
-    main { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 16px 24px 20px; }
-    .col { display: flex; flex-direction: column; min-height: 0; background: rgba(255,255,255,.5); border-radius: 16px; border: 1px solid var(--border); }
-    .col h2 { margin: 0; padding: 14px 18px; font-size: 18px; display: flex; justify-content: space-between; align-items: center; }
-    .col h2 .n { background: var(--blue); color: #fff; border-radius: 999px; padding: 2px 12px; font-size: 16px; }
-    .col.pending h2 { color: #7a5a00; }
-    .col.progress h2 { color: var(--blue); }
-    .col.done h2 { color: var(--green-dark); }
-    .list { flex: 1; overflow-y: auto; padding: 0 14px 14px; display: flex; flex-direction: column; gap: 12px; }
-    .empty { color: var(--muted); text-align: center; padding: 30px 10px; font-size: 16px; }
+    main { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; padding: 16px 28px 22px; }
+    .col { display: flex; flex-direction: column; min-height: 0; }
+    .col h2 { margin: 0 0 10px; padding: 0 6px; font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 10px; color: var(--green-dark); }
+    .col h2 .n { margin-left: auto; background: var(--grad-blue); color: #fff; border-radius: 999px; padding: 1px 14px; font-size: 15px; font-weight: 600; }
+    .list { flex: 1; overflow-y: auto; padding: 2px 4px 10px; display: flex; flex-direction: column; gap: 14px; }
+    .empty { color: var(--muted); text-align: center; padding: 34px 10px; font-size: 15px; background: rgba(255, 255, 255, .55); border: 1px dashed var(--card-border); border-radius: 22px; }
 
-    /* ---------- Cartões ---------- */
+    /* ---------- Cartões de solicitação ---------- */
     .card {
       background: var(--card);
-      border: 1px solid var(--border);
-      border-left: 8px solid var(--blue-light);
-      border-radius: 14px;
-      padding: 12px 14px;
-      box-shadow: 0 1px 3px rgba(0,0,0,.06);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
     }
-    .card.emergency { border-left-color: var(--red); background: #fff1f2; animation: flash 1s infinite; }
-    .card.emergency.handled { animation: none; }
-    .card.fresh { outline: 4px solid var(--amber); }
-    .card.done { opacity: .75; border-left-color: var(--green); }
+    .badge {
+      flex: none;
+      min-width: 92px;
+      padding: 12px 8px;
+      border-radius: 20px;
+      background: var(--grad-blue);
+      color: #fff;
+      text-align: center;
+    }
+    .badge small { display: block; font-size: 11px; font-weight: 500; opacity: .85; letter-spacing: .4px; text-transform: uppercase; }
+    .badge b { display: block; font-size: 25px; font-weight: 700; line-height: 1.15; }
+    .card-body { flex: 1; min-width: 0; }
     .card .top { display: flex; align-items: baseline; gap: 10px; }
-    .bed { font-size: 32px; font-weight: 800; color: var(--blue); line-height: 1; }
-    .card.emergency .bed { color: var(--red); }
-    .who { font-size: 18px; font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .since { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .who { font-size: 17px; font-weight: 600; color: var(--blue); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .since { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--green-dark); }
     .since.warn { color: #b57f00; }
     .since.late { color: var(--red); }
-    .desc { font-size: 19px; margin: 8px 0; word-break: break-word; }
-    .meta { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); flex-wrap: wrap; }
-    .chip { color: #fff; border-radius: 999px; padding: 2px 12px; font-size: 13px; font-weight: 600; }
-    .actions { display: flex; gap: 8px; margin-top: 10px; }
+    .desc { font-size: 19px; font-weight: 500; margin: 6px 0 8px; word-break: break-word; color: var(--text); }
+    .meta { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+    .chip { color: #fff; border-radius: 999px; padding: 2px 12px; font-size: 12px; font-weight: 600; }
+    .actions { display: flex; gap: 8px; margin-top: 12px; }
     .actions button {
-      flex: 1;
-      min-height: 52px;
-      font-size: 18px;
-      font-weight: 700;
-      border: 0;
-      border-radius: 12px;
-      color: #fff;
-      cursor: pointer;
+      flex: 1; min-height: 50px; font: 700 17px var(--font);
+      border: 0; border-radius: 16px; color: #fff; cursor: pointer;
+      box-shadow: 0 4px 10px rgba(11, 60, 140, .18);
     }
+    .actions button:active { transform: translateY(1px); }
     .actions button:disabled { opacity: .5; cursor: wait; }
-    .btn-take { background: var(--blue-light); }
-    .btn-done { background: var(--green); }
-    .btn-reopen { background: #6b7686; flex: 0 0 auto !important; padding: 0 16px; min-height: 40px !important; font-size: 14px !important; }
+    .btn-take { background: var(--grad-blue); }
+    .btn-done { background: var(--grad-green); }
+    .btn-reopen { background: #6b7686; flex: 0 0 auto !important; padding: 0 18px; min-height: 38px !important; font-size: 13px !important; box-shadow: none !important; }
+
+    .card.emergency { background: #fff1f3; border-color: #f3b8c1; animation: flash 1s infinite; }
+    .card.emergency .badge { background: var(--grad-alert); }
+    .card.emergency .who { color: var(--red); }
+    .card.emergency.handled { animation: none; }
+    .card.fresh { outline: 4px solid var(--amber); outline-offset: 2px; }
+    .card.done { background: var(--success-bg); border-color: #b9e2bd; box-shadow: none; }
+    .card.done .badge { background: var(--grad-green); }
+    .card.done .who { color: var(--green-dark); }
 
     /* ---------- Login / configuração ---------- */
-    .overlay { position: fixed; inset: 0; background: rgba(11,60,140,.92); display: none; align-items: center; justify-content: center; z-index: 10; padding: 20px; }
+    .overlay { position: fixed; inset: 0; background: linear-gradient(160deg, rgba(10, 108, 240, .93), rgba(6, 47, 110, .96) 55%, rgba(15, 92, 58, .95)); display: none; align-items: center; justify-content: center; z-index: 10; padding: 20px; }
     .overlay.show { display: flex; }
-    .panel { background: #fff; border-radius: 18px; padding: 28px; width: min(440px, 100%); }
-    .panel h2 { margin: 0 0 6px; color: var(--blue); }
-    .panel p { color: var(--muted); margin: 0 0 16px; }
-    .panel label { display: block; font-size: 14px; margin: 10px 0 4px; font-weight: 600; }
-    .panel input { width: 100%; padding: 12px; font-size: 16px; border: 1px solid var(--border); border-radius: 10px; }
-    .panel button, .panel a.btn { margin-top: 16px; display: block; width: 100%; text-align: center; text-decoration: none; background: var(--blue-light); color: #fff; border: 0; border-radius: 12px; padding: 14px; font-size: 17px; font-weight: 700; cursor: pointer; }
+    .panel { background: #fff; border-radius: 28px; padding: 28px; width: min(440px, 100%); box-shadow: 0 20px 50px rgba(0, 0, 0, .3); }
+    .panel .panel-logo { height: 54px; display: block; margin: 0 auto 14px; }
+    .panel h2 { margin: 0 0 6px; color: var(--blue); text-align: center; }
+    .panel p { color: var(--muted); margin: 0 0 16px; text-align: center; }
+    .panel label { display: block; font-size: 14px; margin: 10px 0 4px; font-weight: 600; color: var(--green-dark); }
+    .panel input { width: 100%; padding: 12px 14px; font: 16px var(--font); border: 1px solid var(--card-border); border-radius: 14px; background: #f6f6f6; }
+    .panel button, .panel a.btn { margin-top: 18px; display: block; width: 100%; text-align: center; text-decoration: none; background: var(--grad-blue); color: #fff; border: 0; border-radius: 16px; padding: 14px; font: 700 17px var(--font); cursor: pointer; }
     .panel .err { color: var(--red); font-size: 14px; min-height: 18px; margin-top: 8px; }
     .panel code { background: #eef2f7; padding: 1px 6px; border-radius: 6px; }
 
-    @keyframes pulse { 50% { opacity: .65; } }
-    @keyframes flash { 50% { background: #ffd5da; } }
+    @keyframes pulse { 50% { opacity: .7; } }
+    @keyframes flash { 50% { background: #ffd9de; } }
+    @keyframes glow { 50% { box-shadow: 0 10px 34px rgba(0, 196, 106, .55); } }
 
     @media (max-width: 1000px) {
       body { overflow: auto; }
       main { grid-template-columns: 1fr; }
-      .counters { margin-left: 0; }
+      .stats { flex-direction: column; }
+      .counter + .counter { border-left: 0; border-top: 1px solid var(--card-border); }
     }
   </style>
 </head>
 <body>
   <header>
-    <h1>AcolheMed <small>Painel da Enfermagem</small></h1>
-    <div class="counters">
-      <div class="counter" id="cEmergency"><b>0</b><span>Emergências</span></div>
-      <div class="counter"><b id="cPending">0</b><span>Aguardando</span></div>
-      <div class="counter"><b id="cProgress">0</b><span>Em atendimento</span></div>
+    <img class="logo" src="assets/logo.png" alt="AcolheMed — Sua saúde, acolhida em cada conexão" />
+    <div class="title">
+      <h1>Painel da Enfermagem</h1>
+      <p>Solicitações dos pacientes em tempo real</p>
     </div>
-    <div class="clock" id="clock">--:--</div>
+    <div class="spacer"></div>
     <div class="tools">
       <span class="pill" id="livePill"><span class="live-dot off"></span><span id="liveText">Conectando…</span></span>
       <button id="soundBtn" type="button">🔇 Som desligado</button>
@@ -164,7 +226,24 @@
       <button id="demoEmergencyBtn" type="button" hidden>🚨 Simular emergência</button>
       <button id="logoutBtn" type="button" hidden>Sair</button>
     </div>
+    <div class="clock-wrap">
+      <div class="clock" id="clock">--:--</div>
+      <div class="date" id="dateText"></div>
+    </div>
   </header>
+
+  <section class="stats">
+    <div class="counter c-emergency" id="cEmergency"><div class="ico">🚨</div><div><span>Emergências</span><b>0</b></div></div>
+    <div class="counter c-pending"><div class="ico">⏳</div><div><span>Aguardando</span><b id="cPending">0</b></div></div>
+    <div class="counter c-progress"><div class="ico">🩺</div><div><span>Em atendimento</span><b id="cProgress">0</b></div></div>
+  </section>
+
+  <div class="emergency-bar" id="emergencyBar" role="alert">
+    <svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 36v-8a12 12 0 0 1 24 0v8"/><path d="M8 40h32"/><path d="M24 6v4M8.5 12.5l3 3M39.5 12.5l-3 3M4 26h4M40 26h4"/>
+    </svg>
+    <div><div class="big">EMERGÊNCIA</div><div class="emg-who" id="emergencyWho"></div></div>
+  </div>
 
   <div class="banner" id="offlineBanner">SEM CONEXÃO — as solicitações podem não estar aparecendo. Avise a equipe e use o plano de contingência (campainha / ronda).</div>
   <div class="banner" id="soundBanner">🔇 Alertas sonoros desligados. Toque aqui uma vez para ativar o som neste computador.</div>
@@ -179,6 +258,7 @@
   <!-- Login da equipe -->
   <div class="overlay" id="loginOverlay">
     <form class="panel" id="loginForm">
+      <img class="panel-logo" src="assets/logo.png" alt="AcolheMed" />
       <h2>Acesso da enfermagem</h2>
       <p>Entre com a conta da equipe para ver as solicitações dos pacientes.</p>
       <label for="email">E-mail</label>
@@ -193,6 +273,7 @@
   <!-- Configuração pendente -->
   <div class="overlay" id="setupOverlay">
     <div class="panel">
+      <img class="panel-logo" src="assets/logo.png" alt="AcolheMed" />
       <h2>Falta configurar o Firebase</h2>
       <p>Preencha <code>dashboard/firebase-config.js</code> com os dados do seu projeto (veja <code>dashboard/LEIA-ME.md</code>).</p>
       <p>Enquanto isso, você pode ver o painel funcionando com dados de exemplo.</p>
@@ -338,16 +419,19 @@
     if (r.status === 'attended') actions.append(mkBtn('btn-reopen', 'Reabrir', 'inProgress'));
 
     return h('article', { class: cls, 'data-id': r.id },
-      h('div', { class: 'top' },
-        h('div', { class: 'bed', text: r.bed || '—' }),
-        h('div', { class: 'who', text: r.patientName || '' }),
-        r.status !== 'attended' ? sinceEl : null),
-      h('div', { class: 'desc', text: r.description }),
-      h('div', { class: 'meta' },
-        h('span', { class: 'chip', style: `background:${cat.color}`, text: cat.label }),
-        h('span', { text: `Aberta às ${fmtTime(r.createdAt)}` }),
-        r.attendedBy && r.status !== 'pending' ? h('span', { text: `· ${r.attendedBy}` }) : null),
-      actions);
+      h('div', { class: 'badge' },
+        h('small', { text: 'Leito' }),
+        h('b', { text: r.bed || '—' })),
+      h('div', { class: 'card-body' },
+        h('div', { class: 'top' },
+          h('div', { class: 'who', text: r.patientName || '' }),
+          r.status !== 'attended' ? sinceEl : null),
+        h('div', { class: 'desc', text: r.description }),
+        h('div', { class: 'meta' },
+          h('span', { class: 'chip', style: `background:${cat.color}`, text: cat.label }),
+          h('span', { text: `Aberta às ${fmtTime(r.createdAt)}` }),
+          r.attendedBy && r.status !== 'pending' ? h('span', { text: `· ${r.attendedBy}` }) : null),
+        actions));
   }
 
   function fill(listEl, items, emptyText) {
@@ -366,9 +450,15 @@
     $('nDone').textContent = done.length;
     $('cPending').textContent = pending.length;
     $('cProgress').textContent = progress.length;
-    const emergencies = pending.filter((r) => r.isEmergency).length;
+    const emergencyList = pending.filter((r) => r.isEmergency);
+    const emergencies = emergencyList.length;
     $('cEmergency').querySelector('b').textContent = emergencies;
     $('cEmergency').classList.toggle('alert', emergencies > 0);
+    // Faixa grande no topo enquanto houver emergência sem atendimento.
+    $('emergencyBar').classList.toggle('show', emergencies > 0);
+    $('emergencyWho').textContent = emergencyList
+      .map((r) => `Leito ${r.bed || '—'}${r.patientName ? ` · ${r.patientName}` : ''}`)
+      .join('   |   ');
     document.title = `${emergencies ? '🚨 ' : ''}(${pending.length}) AcolheMed — Enfermagem`;
     tick();
   }
@@ -377,6 +467,7 @@
   function tick() {
     const now = new Date();
     $('clock').textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    $('dateText').textContent = now.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
     document.querySelectorAll('[data-since]').forEach((el) => {
       const s = (Date.now() - Number(el.dataset.since)) / 1000;
       el.textContent = fmtElapsed(s);
