@@ -177,7 +177,9 @@
     .btn-done { background: var(--grad-green); }
     .btn-reopen { background: #6b7686; flex: 0 0 auto !important; padding: 0 18px; min-height: 38px !important; font-size: 13px !important; box-shadow: none !important; }
 
+    .card.waiting { background: #fffaf0; border-color: #f1d98a; box-shadow: inset 5px 0 0 var(--amber), var(--shadow); }
     .card.emergency { background: #fff1f3; border-color: #f3b8c1; animation: flash 1s infinite; }
+    .card.emergency.waiting { box-shadow: inset 5px 0 0 var(--red), var(--shadow); }
     .card.emergency .badge { background: var(--grad-alert); }
     .card.emergency .who { color: var(--red); }
     .card.emergency.handled { animation: none; }
@@ -199,6 +201,13 @@
     .panel .err { color: var(--red); font-size: 14px; min-height: 18px; margin-top: 8px; }
     .panel code { background: #eef2f7; padding: 1px 6px; border-radius: 6px; }
 
+    .title p.locked { color: var(--green-dark); font-weight: 600; }
+    .panel input.pin-input { text-align: center; letter-spacing: 6px; font-size: 22px; }
+    .panel input + input { margin-top: 10px; }
+    .panel button.secondary { background: #e9eef6; color: var(--blue); margin-top: 10px; }
+    .btn-details { margin-top: 10px; background: transparent; color: var(--blue); border: 1.5px solid var(--blue-light); border-radius: 14px; padding: 8px 14px; font: 600 14px var(--font); cursor: pointer; }
+    .btn-details:hover { background: #eaf2ff; }
+
     @keyframes pulse { 50% { opacity: .7; } }
     @keyframes flash { 50% { background: #ffd9de; } }
     @keyframes glow { 50% { box-shadow: 0 10px 34px rgba(0, 196, 106, .55); } }
@@ -216,12 +225,13 @@
     <img class="logo" src="assets/logo.png" alt="AcolheMed — Sua saúde, acolhida em cada conexão" />
     <div class="title">
       <h1>Painel da Enfermagem</h1>
-      <p>Solicitações dos pacientes em tempo real</p>
+      <p id="subtitle" class="locked">Modo público: detalhes ocultos. Toque em "Ver detalhes" no pedido e digite o PIN</p>
     </div>
     <div class="spacer"></div>
     <div class="tools">
       <span class="pill" id="livePill"><span class="live-dot off"></span><span id="liveText">Conectando…</span></span>
       <button id="soundBtn" type="button">🔇 Som desligado</button>
+      <button id="lockBtn" type="button" hidden>🔒 Ocultar tudo</button>
       <button id="fsBtn" type="button">⛶ Tela cheia</button>
       <button id="demoEmergencyBtn" type="button" hidden>🚨 Simular emergência</button>
       <button id="logoutBtn" type="button" hidden>Sair</button>
@@ -270,6 +280,21 @@
     </form>
   </div>
 
+  <!-- PIN para ver os detalhes dos pacientes -->
+  <div class="overlay" id="pinOverlay">
+    <form class="panel" id="pinForm">
+      <img class="panel-logo" src="assets/logo.png" alt="AcolheMed" />
+      <h2 id="pinTitle">Ver detalhes dos pacientes</h2>
+      <p id="pinHelp">Digite o PIN da enfermagem.</p>
+      <input id="pinInput" class="pin-input" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="PIN" />
+      <input id="pinConfirm" class="pin-input" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Repita o PIN" hidden />
+      <div class="err" id="pinError"></div>
+      <button type="submit" id="pinSubmit">Desbloquear</button>
+      <button type="button" class="secondary" id="pinForgot" hidden>Esqueci o PIN</button>
+      <button type="button" class="secondary" id="pinCancel">Cancelar</button>
+    </form>
+  </div>
+
   <!-- Configuração pendente -->
   <div class="overlay" id="setupOverlay">
     <div class="panel">
@@ -291,6 +316,14 @@
   const WARN_AFTER_S = 5 * 60;                 // amarelo
   const LATE_AFTER_S = 10 * 60;                // vermelho
   const ALARM_EVERY_MS = 3000;                 // repete o alarme de emergência
+
+  // Privacidade (tela em local público)
+  const AUTO_LOCK_S = 30;                      // volta ao modo público após X s sem toque
+  const ACTIONS_IN_PUBLIC_MODE = false;        // true = botões Atender/Concluir também no modo público
+  const PIN_MIN = 4;                           // PIN de 4 a 8 números
+  const PIN_KEY = 'acolhemed.pin';             // hash do PIN, guardado só neste navegador
+  const MAX_PIN_TRIES = 5;
+  const PIN_LOCKOUT_MS = 30000;
 
   const CATEGORIES = {
     necessidade: { label: 'Necessidade', color: '#0a6cf0' },
@@ -386,6 +419,8 @@
   let firstData = true;
   let source = null;
   let busy = new Set();
+  let unlocked = false;         // PIN já digitado (vale até AUTO_LOCK_S s sem toque)
+  const revealed = new Set();   // ids dos pedidos cujo "Ver detalhes" foi aberto; os demais ficam sem detalhes
 
   function classify(list) {
     const now = Date.now();
@@ -403,20 +438,30 @@
     const cat = r.isEmergency ? CATEGORIES.emergencia : CATEGORIES[r.category] || { label: 'Solicitação', color: '#5b6676' };
     const isFresh = (freshUntil.get(r.id) || 0) > Date.now();
     const handled = r.status !== 'pending';
-    const cls = ['card', r.isEmergency && 'emergency', r.isEmergency && handled && 'handled', r.status === 'attended' && 'done', isFresh && 'fresh']
+    const cls = ['card', r.isEmergency && 'emergency', r.isEmergency && handled && 'handled', r.status === 'pending' && 'waiting', r.status === 'attended' && 'done', isFresh && 'fresh']
       .filter(Boolean).join(' ');
 
     const sinceEl = h('div', { class: 'since', 'data-since': String(r.createdAt.getTime()), 'data-status': r.status, text: '' });
 
-    const actions = h('div', { class: 'actions' });
+    // Nome, categoria e texto do pedido só são desenhados no pedido em que a pessoa
+    // tocou em "Ver detalhes" e digitou o PIN; nos demais nem chegam à página.
+    const showDetails = unlocked && revealed.has(r.id);
+    const showActions = showDetails || ACTIONS_IN_PUBLIC_MODE;
+    const detailsBtn = showDetails ? null
+      : h('button', { class: 'btn-details', type: 'button', text: '🔒 Ver detalhes', onclick: () => requestDetails(r.id) });
+    const publicTitle = r.isEmergency ? 'Emergência' : r.status === 'attended' ? 'Atendida' : 'Solicitação';
+
+    const actions = showActions ? h('div', { class: 'actions' }) : null;
     const mkBtn = (cls2, label, next) =>
       h('button', {
         class: cls2, type: 'button', text: label, disabled: busy.has(r.id),
         onclick: () => changeStatus(r.id, next),
       });
-    if (r.status === 'pending') actions.append(mkBtn('btn-take', 'Atender', 'inProgress'));
-    if (r.status === 'inProgress') actions.append(mkBtn('btn-done', 'Concluir', 'attended'));
-    if (r.status === 'attended') actions.append(mkBtn('btn-reopen', 'Reabrir', 'inProgress'));
+    if (actions) {
+      if (r.status === 'pending') actions.append(mkBtn('btn-take', 'Atender', 'inProgress'));
+      if (r.status === 'inProgress') actions.append(mkBtn('btn-done', 'Concluir', 'attended'));
+      if (r.status === 'attended') actions.append(mkBtn('btn-reopen', 'Reabrir', 'inProgress'));
+    }
 
     return h('article', { class: cls, 'data-id': r.id },
       h('div', { class: 'badge' },
@@ -424,14 +469,15 @@
         h('b', { text: r.bed || '—' })),
       h('div', { class: 'card-body' },
         h('div', { class: 'top' },
-          h('div', { class: 'who', text: r.patientName || '' }),
+          h('div', { class: 'who', text: showDetails ? (r.patientName || '') : publicTitle }),
           r.status !== 'attended' ? sinceEl : null),
-        h('div', { class: 'desc', text: r.description }),
+        showDetails ? h('div', { class: 'desc', text: r.description }) : null,
         h('div', { class: 'meta' },
-          h('span', { class: 'chip', style: `background:${cat.color}`, text: cat.label }),
+          showDetails ? h('span', { class: 'chip', style: `background:${cat.color}`, text: cat.label }) : null,
           h('span', { text: `Aberta às ${fmtTime(r.createdAt)}` }),
           r.attendedBy && r.status !== 'pending' ? h('span', { text: `· ${r.attendedBy}` }) : null),
-        actions));
+        actions,
+        detailsBtn));
   }
 
   function fill(listEl, items, emptyText) {
@@ -457,7 +503,7 @@
     // Faixa grande no topo enquanto houver emergência sem atendimento.
     $('emergencyBar').classList.toggle('show', emergencies > 0);
     $('emergencyWho').textContent = emergencyList
-      .map((r) => `Leito ${r.bed || '—'}${r.patientName ? ` · ${r.patientName}` : ''}`)
+      .map((r) => `Leito ${r.bed || '—'}`)
       .join('   |   ');
     document.title = `${emergencies ? '🚨 ' : ''}(${pending.length}) AcolheMed — Enfermagem`;
     tick();
@@ -620,6 +666,12 @@
       onAuth(cb) { return A.onAuthStateChanged(auth, cb); },
       signIn: (email, pwd) => A.signInWithEmailAndPassword(auth, email, pwd),
       signOut: () => { unsub?.(); unsub = null; return A.signOut(auth); },
+      // Confere a senha da conta no servidor (usado para redefinir o PIN).
+      verifyPassword: async (pwd) => {
+        const user = auth.currentUser;
+        if (!user?.email) throw new Error('sem usuário');
+        await A.reauthenticateWithCredential(user, A.EmailAuthProvider.credential(user.email, pwd));
+      },
       subscribe: start,
       setStatus: (id, status) => F.updateDoc(F.doc(db, 'requests', id), {
         status,
@@ -628,6 +680,140 @@
       }),
     };
   }
+
+  // ======================================================================
+  // Privacidade: modo público (padrão) x detalhes liberados por PIN
+  // ======================================================================
+  // No modo público o painel mostra só leito, tempo e status. Nome, categoria e
+  // texto do pedido só são desenhados depois do PIN e somem sozinhos após
+  // AUTO_LOCK_S segundos sem toque. O PIN é um bloqueio contra quem passa pelo
+  // corredor; a proteção real dos dados continua sendo o login + firestore.rules.
+  let lastActivity = Date.now();
+  let pinTries = 0;
+  let pinBlockedUntil = 0;
+  let pinMode = 'enter';        // 'enter' | 'create' | 'reset'
+  let canLogout = false;
+  let pendingRevealId = null;   // pedido cujo "Ver detalhes" abriu a janela do PIN
+
+  const hasPin = () => { try { return !!localStorage.getItem(PIN_KEY); } catch { return false; } };
+
+  async function hashPin(pin, salt) {
+    if (!crypto?.subtle) throw new Error('crypto indisponível');
+    const bytes = new TextEncoder().encode(`${salt}:${pin}`);
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  async function savePin(pin) {
+    const salt = [...crypto.getRandomValues(new Uint32Array(4))].join('-');
+    localStorage.setItem(PIN_KEY, JSON.stringify({ salt, hash: await hashPin(pin, salt) }));
+  }
+  async function checkPin(pin) {
+    try {
+      const { salt, hash } = JSON.parse(localStorage.getItem(PIN_KEY));
+      return (await hashPin(pin, salt)) === hash;
+    } catch { return false; }
+  }
+
+  function setUnlocked(value) {
+    unlocked = value;
+    if (!unlocked) revealed.clear();   // ao bloquear, todos os pedidos voltam a ficar sem detalhes
+    lastActivity = Date.now();
+    $('lockBtn').hidden = !unlocked;
+    const sub = $('subtitle');
+    sub.textContent = unlocked
+      ? 'PIN liberado: toque em "Ver detalhes" nos pedidos que quiser abrir'
+      : 'Modo público: detalhes ocultos. Toque em "Ver detalhes" no pedido e digite o PIN';
+    sub.classList.toggle('locked', !unlocked);
+    // "Sair" só aparece com os detalhes liberados, para ninguém desconectar o painel por engano.
+    $('logoutBtn').hidden = !(unlocked && canLogout);
+    render();
+  }
+
+  // "Ver detalhes" de um pedido: com o PIN já liberado abre direto; senão pede o PIN.
+  function requestDetails(id) {
+    if (unlocked) { revealed.add(id); lastActivity = Date.now(); render(); return; }
+    pendingRevealId = id;
+    openPin();
+  }
+
+  function openPin(mode = hasPin() ? 'enter' : 'create') {
+    pinMode = mode;
+    const reset = mode === 'reset';
+    const input = $('pinInput');
+    input.inputMode = reset ? 'text' : 'numeric';
+    input.maxLength = reset ? 128 : 8;
+    input.placeholder = reset ? 'Senha da conta' : 'PIN';
+    input.classList.toggle('pin-input', !reset);
+    $('pinTitle').textContent = { enter: 'Ver detalhes dos pacientes', create: 'Criar PIN da enfermagem', reset: 'Redefinir PIN' }[mode];
+    $('pinHelp').textContent = {
+      enter: 'Digite o PIN da enfermagem.',
+      create: `Escolha um PIN de ${PIN_MIN} a 8 números. Ele fica guardado só neste navegador.`,
+      reset: 'Digite a senha da conta da enfermagem para criar um novo PIN.',
+    }[mode];
+    $('pinSubmit').textContent = mode === 'create' ? 'Salvar e desbloquear' : reset ? 'Continuar' : 'Desbloquear';
+    $('pinConfirm').hidden = mode !== 'create';
+    $('pinForgot').hidden = !(mode === 'enter' && source?.verifyPassword);
+    input.value = '';
+    $('pinConfirm').value = '';
+    $('pinError').textContent = '';
+    $('pinOverlay').classList.add('show');
+    setTimeout(() => input.focus(), 50);
+  }
+  const closePin = () => { pendingRevealId = null; $('pinOverlay').classList.remove('show'); };
+
+  $('pinForm').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const err = $('pinError');
+    err.textContent = '';
+
+    if (pinMode === 'reset') {
+      const pwd = $('pinInput').value;
+      if (!pwd) { err.textContent = 'Digite a senha.'; return; }
+      try { await source.verifyPassword(pwd); openPin('create'); }
+      catch { err.textContent = 'Senha incorreta.'; $('pinInput').value = ''; }
+      return;
+    }
+
+    const pin = $('pinInput').value.trim();
+    if (Date.now() < pinBlockedUntil) { err.textContent = 'Muitas tentativas. Aguarde alguns segundos.'; return; }
+    if (!/^\d+$/.test(pin) || pin.length < PIN_MIN) { err.textContent = `O PIN precisa ter de ${PIN_MIN} a 8 números.`; return; }
+
+    try {
+      if (pinMode === 'create') {
+        if (pin !== $('pinConfirm').value.trim()) { err.textContent = 'Os dois PINs não são iguais.'; return; }
+        await savePin(pin);
+      } else if (!(await checkPin(pin))) {
+        pinTries += 1;
+        if (pinTries >= MAX_PIN_TRIES) {
+          pinTries = 0;
+          pinBlockedUntil = Date.now() + PIN_LOCKOUT_MS;
+          err.textContent = 'Muitas tentativas. Aguarde 30 segundos.';
+        } else {
+          err.textContent = 'PIN incorreto.';
+        }
+        $('pinInput').value = '';
+        return;
+      }
+    } catch {
+      err.textContent = 'Não foi possível validar o PIN. Abra o painel por https ou localhost.';
+      return;
+    }
+    pinTries = 0;
+    const target = pendingRevealId;
+    closePin();
+    if (target) revealed.add(target);   // só o pedido em que a pessoa tocou ganha os detalhes
+    setUnlocked(true);
+  });
+  $('pinCancel').addEventListener('click', closePin);
+  $('pinForgot').addEventListener('click', () => openPin('reset'));
+  $('lockBtn').addEventListener('click', () => setUnlocked(false));
+
+  // Qualquer toque renova o tempo; sem toque por AUTO_LOCK_S, volta ao modo público.
+  ['pointerdown', 'keydown', 'touchstart'].forEach((t) =>
+    document.addEventListener(t, () => { lastActivity = Date.now(); }, { passive: true }));
+  setInterval(() => {
+    if (unlocked && Date.now() - lastActivity > AUTO_LOCK_S * 1000) setUnlocked(false);
+  }, 1000);
 
   // ======================================================================
   // Tela cheia + tela sempre acesa
@@ -677,10 +863,12 @@
       return;
     }
 
-    $('logoutBtn').hidden = false;
+    canLogout = true;   // o botão "Sair" só aparece com os detalhes liberados
     $('logoutBtn').addEventListener('click', () => source.signOut());
     source.onAuth((user) => {
       $('loginOverlay').classList.toggle('show', !user);
+      closePin();
+      setUnlocked(false);   // login novo ou saída: sempre volta ao modo público
       if (user) { firstData = true; knownIds.clear(); source.subscribe(onData); }
       else { requests = []; render(); setConnection('connecting'); }
     });
