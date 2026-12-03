@@ -11,6 +11,19 @@ service cloud.firestore {
 
     function signedIn() { return request.auth != null; }
     function isNurse()  { return signedIn() && request.auth.token.nurse == true; }
+    // Nome registrado na conta (dashboard/set-nurse.mjs); sem nome, vale o e-mail.
+    function nurseName() { return request.auth.token.get('name', request.auth.token.email); }
+
+    // Pacientes cadastrados (ID do documento = número de atendimento).
+    // O app só consegue buscar UM paciente pelo número (get), não listar todos.
+    // Cadastro é feito pelo Admin SDK (dashboard/seed-patients.mjs), que ignora
+    // as regras; pelo cliente, só a enfermagem escreve.
+    match /patients/{attendance} {
+      allow get: if signedIn();
+      allow list: if isNurse();
+      allow create, update: if isNurse();
+      allow delete: if false;
+    }
 
     match /requests/{id} {
       // Paciente: só as próprias. Enfermagem: todas.
@@ -28,10 +41,13 @@ service cloud.firestore {
         && request.resource.data.description.size() <= 300
         && request.resource.data.createdAt == request.time;
 
-      // Só a enfermagem muda o status (e só esses campos).
+      // Só a enfermagem muda o status (e só esses campos). O nome em `attendedBy`
+      // só pode ser o da própria conta: ninguém registra o atendimento no nome de outra pessoa.
       allow update: if isNurse()
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['status', 'updatedAt', 'attendedBy'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['attendedBy'])
+            || request.resource.data.attendedBy == nurseName())
         && request.resource.data.status in ['pending', 'inProgress', 'attended'];
 
       allow delete: if false;

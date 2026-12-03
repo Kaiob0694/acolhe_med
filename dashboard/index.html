@@ -53,7 +53,7 @@
       padding: 14px 28px 6px;
       flex-wrap: wrap;
     }
-    .logo { height: 82px; width: auto; display: block; }
+    .logo { height: 62px; width: auto; display: block; }
     .title h1 { margin: 0; font-size: 26px; font-weight: 700; color: var(--blue); line-height: 1.15; }
     .title p { margin: 2px 0 0; font-size: 14px; color: #3a3a3a; }
     .spacer { flex: 1; }
@@ -230,6 +230,7 @@
     <div class="spacer"></div>
     <div class="tools">
       <span class="pill" id="livePill"><span class="live-dot off"></span><span id="liveText">Conectando…</span></span>
+      <span class="pill" id="nursePill" hidden>👤 <span id="nurseName"></span></span>
       <button id="soundBtn" type="button">🔇 Som desligado</button>
       <button id="lockBtn" type="button" hidden>🔒 Ocultar tudo</button>
       <button id="fsBtn" type="button">⛶ Tela cheia</button>
@@ -606,7 +607,7 @@
         setTimeout(loop, 8000);
       },
       setStatus: async (id, status) => {
-        data = data.map((r) => (r.id === id ? { ...r, status, updatedAt: new Date(), attendedBy: 'Enf. Demo' } : r));
+        data = data.map((r) => (r.id === id ? { ...r, status, updatedAt: new Date(), attendedBy: status === 'inProgress' ? 'Enf. Demo' : r.attendedBy } : r));
         emit();
       },
       simulateEmergency: () => add(true),
@@ -673,11 +674,17 @@
         await A.reauthenticateWithCredential(user, A.EmailAuthProvider.credential(user.email, pwd));
       },
       subscribe: start,
-      setStatus: (id, status) => F.updateDoc(F.doc(db, 'requests', id), {
-        status,
-        updatedAt: F.serverTimestamp(),
-        attendedBy: auth.currentUser?.displayName || auth.currentUser?.email || 'enfermagem',
-      }),
+      setStatus: async (id, status) => {
+        const data = { status, updatedAt: F.serverTimestamp() };
+        // Quem aceita (ou reabre) o pedido fica registrado com o nome da conta.
+        // Concluir não troca o nome de quem aceitou. O nome vem do token de login,
+        // o mesmo valor que firestore.rules confere.
+        if (status === 'inProgress') {
+          const { claims } = await auth.currentUser.getIdTokenResult();
+          data.attendedBy = claims.name || claims.email || 'enfermagem';
+        }
+        await F.updateDoc(F.doc(db, 'requests', id), data);
+      },
     };
   }
 
@@ -694,6 +701,7 @@
   let pinMode = 'enter';        // 'enter' | 'create' | 'reset'
   let canLogout = false;
   let pendingRevealId = null;   // pedido cujo "Ver detalhes" abriu a janela do PIN
+  let pendingLogout = false;    // true quando o PIN foi pedido para sair do painel
 
   const hasPin = () => { try { return !!localStorage.getItem(PIN_KEY); } catch { return false; } };
 
@@ -724,9 +732,17 @@
       ? 'PIN liberado: toque em "Ver detalhes" nos pedidos que quiser abrir'
       : 'Modo público: detalhes ocultos. Toque em "Ver detalhes" no pedido e digite o PIN';
     sub.classList.toggle('locked', !unlocked);
-    // "Sair" só aparece com os detalhes liberados, para ninguém desconectar o painel por engano.
-    $('logoutBtn').hidden = !(unlocked && canLogout);
+    // "Sair" fica sempre visível (com o Firebase ligado), mas pede o PIN
+    // para ninguém desconectar o painel por engano.
+    $('logoutBtn').hidden = !canLogout;
     render();
+  }
+
+  // "Sair": com o PIN liberado sai direto; senão pede o PIN (se ainda não existe PIN, sai direto).
+  function requestLogout() {
+    if (unlocked || !hasPin()) { source.signOut(); return; }
+    pendingLogout = true;
+    openPin();
   }
 
   // "Ver detalhes" de um pedido: com o PIN já liberado abre direto; senão pede o PIN.
@@ -744,13 +760,13 @@
     input.maxLength = reset ? 128 : 8;
     input.placeholder = reset ? 'Senha da conta' : 'PIN';
     input.classList.toggle('pin-input', !reset);
-    $('pinTitle').textContent = { enter: 'Ver detalhes dos pacientes', create: 'Criar PIN da enfermagem', reset: 'Redefinir PIN' }[mode];
+    $('pinTitle').textContent = { enter: pendingLogout ? 'Sair do painel' : 'Ver detalhes dos pacientes', create: 'Criar PIN da enfermagem', reset: 'Redefinir PIN' }[mode];
     $('pinHelp').textContent = {
-      enter: 'Digite o PIN da enfermagem.',
+      enter: pendingLogout ? 'Digite o PIN para sair. Ao sair, o painel deixa de receber pedidos.' : 'Digite o PIN da enfermagem.',
       create: `Escolha um PIN de ${PIN_MIN} a 8 números. Ele fica guardado só neste navegador.`,
       reset: 'Digite a senha da conta da enfermagem para criar um novo PIN.',
     }[mode];
-    $('pinSubmit').textContent = mode === 'create' ? 'Salvar e desbloquear' : reset ? 'Continuar' : 'Desbloquear';
+    $('pinSubmit').textContent = mode === 'create' ? 'Salvar e desbloquear' : reset ? 'Continuar' : pendingLogout ? 'Sair' : 'Desbloquear';
     $('pinConfirm').hidden = mode !== 'create';
     $('pinForgot').hidden = !(mode === 'enter' && source?.verifyPassword);
     input.value = '';
@@ -759,7 +775,7 @@
     $('pinOverlay').classList.add('show');
     setTimeout(() => input.focus(), 50);
   }
-  const closePin = () => { pendingRevealId = null; $('pinOverlay').classList.remove('show'); };
+  const closePin = () => { pendingRevealId = null; pendingLogout = false; $('pinOverlay').classList.remove('show'); };
 
   $('pinForm').addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -800,7 +816,9 @@
     }
     pinTries = 0;
     const target = pendingRevealId;
+    const wantsLogout = pendingLogout;
     closePin();
+    if (wantsLogout) { source.signOut(); return; }
     if (target) revealed.add(target);   // só o pedido em que a pessoa tocou ganha os detalhes
     setUnlocked(true);
   });
@@ -863,10 +881,14 @@
       return;
     }
 
-    canLogout = true;   // o botão "Sair" só aparece com os detalhes liberados
-    $('logoutBtn').addEventListener('click', () => source.signOut());
+    canLogout = true;
+    $('logoutBtn').hidden = false;
+    $('logoutBtn').addEventListener('click', requestLogout);
     source.onAuth((user) => {
       $('loginOverlay').classList.toggle('show', !user);
+      $('nursePill').hidden = !user;
+      $('nurseName').textContent = user ? (user.displayName || user.email || '') : '';
+      if (user && !user.displayName) showError('Sua conta ainda não tem nome. Peça ao administrador para cadastrar (set-nurse.mjs); por enquanto o painel registra seu e-mail.');
       closePin();
       setUnlocked(false);   // login novo ou saída: sempre volta ao modo público
       if (user) { firstData = true; knownIds.clear(); source.subscribe(onData); }

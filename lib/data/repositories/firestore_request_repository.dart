@@ -56,6 +56,8 @@ class FirestoreRequestRepository implements RequestRepository {
   PatientRequest _fromDoc(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data();
     final categoryName = data['category'] as String?;
+    // Nome da enfermeira que aceitou o pedido (gravado pelo painel da enfermagem).
+    final attendedBy = data['attendedBy'];
     return PatientRequest(
       id: doc.id,
       category: categoryName == null
@@ -67,6 +69,7 @@ class FirestoreRequestRepository implements RequestRepository {
       createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       status: RequestStatus.values.asNameMap()[data['status']] ??
           RequestStatus.pending,
+      attendedBy: attendedBy is String ? attendedBy : null,
     );
   }
 

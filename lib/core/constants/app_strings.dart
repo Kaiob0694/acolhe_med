@@ -40,6 +40,8 @@ class AppStrings {
   static const selectOption = 'Selecione uma opção para continuar.';
   static const sendFailed =
       'Não foi possível enviar. Verifique a conexão e tente de novo.';
+  static String attendingBy(String name) => '$name está atendendo seu pedido';
+  static String attendedBy(String name) => 'Atendido por $name';
 
   // Emergência
   static const emergencyTitle = 'Chamar emergência?';

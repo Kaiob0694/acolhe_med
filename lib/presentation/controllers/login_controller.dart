@@ -2,11 +2,12 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/constants/app_strings.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../../data/repositories/repositories.dart';
 import '../../data/services/session.dart';
 
 class LoginController extends ChangeNotifier {
   LoginController({AuthRepository? repository})
-      : _repository = repository ?? MockAuthRepository();
+      : _repository = repository ?? Repositories.auth;
 
   final AuthRepository _repository;
 
