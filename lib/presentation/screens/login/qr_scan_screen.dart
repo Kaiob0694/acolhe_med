@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -47,6 +48,44 @@ class _QrScanScreenState extends State<QrScanScreen> {
     setState(() => _message = AppStrings.qrInvalid);
   }
 
+  /// Erro da câmera: só diz "sem acesso" quando a permissão foi mesmo negada;
+  /// nos outros casos mostra o código do erro para facilitar o diagnóstico.
+  Widget _buildError(MobileScannerException error) {
+    final denied = error.errorCode == MobileScannerErrorCode.permissionDenied;
+    final detail = error.errorDetails?.message;
+    debugPrint('Erro da câmera: ${error.errorCode.name} ${detail ?? ''}');
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.no_photography_outlined,
+                color: Colors.white, size: 48),
+            const SizedBox(height: 16),
+            Text(
+              denied ? AppStrings.cameraDenied : AppStrings.cameraError,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white, fontSize: 16),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Código: ${error.errorCode.name}'
+              '${detail == null ? '' : ' — $detail'}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text(AppStrings.typeNumber),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -64,29 +103,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
             child: MobileScanner(
               controller: _scanner,
               onDetect: _onDetect,
-              errorBuilder: (context, error, child) => Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.no_photography_outlined,
-                          color: Colors.white, size: 48),
-                      const SizedBox(height: 16),
-                      const Text(
-                        AppStrings.cameraDenied,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.white, fontSize: 16),
-                      ),
-                      const SizedBox(height: 20),
-                      FilledButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text(AppStrings.typeNumber),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              errorBuilder: (context, error, child) => _buildError(error),
             ),
           ),
           // Moldura para mirar no QR code

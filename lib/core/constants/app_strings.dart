@@ -24,6 +24,8 @@ class AppStrings {
       'QR code não reconhecido. Tente outro ou digite o número.';
   static const cameraDenied =
       'Sem acesso à câmera. Libere a câmera nas permissões do app ou digite o número de atendimento.';
+  static const cameraError =
+      'Não foi possível abrir a câmera. Digite o número de atendimento.';
   static const typeNumber = 'Digitar o número';
   static const nameTitle = 'Qual é o seu nome?';
   static const nameMessage =
