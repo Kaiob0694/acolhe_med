@@ -9,6 +9,9 @@ import '../../data/repositories/repositories.dart';
 import '../../data/repositories/request_repository.dart';
 import '../../data/services/session.dart';
 
+/// Resultado de tentar acionar a emergência.
+enum EmergencyResult { sent, alreadyActive, failed }
+
 /// Controller simples com ChangeNotifier (sem pacotes externos).
 /// Quando o projeto crescer, dá para trocar por Provider/Riverpod/Bloc.
 class HomeController extends ChangeNotifier {
@@ -17,11 +20,28 @@ class HomeController extends ChangeNotifier {
 
   final RequestRepository _repository;
   StreamSubscription<List<PatientRequest>>? _subscription;
+  bool _disposed = false;
 
   Patient? patient;
   List<PatientRequest> requests = [];
   bool loading = true;
   int unreadNotifications = 1;
+
+  /// `true` enquanto uma emergência está sendo enviada (bloqueia novos toques).
+  bool sendingEmergency = false;
+
+  /// Id da última emergência enviada por este aparelho. Cobre o curto intervalo
+  /// em que o envio já terminou, mas a lista em tempo real ainda não a trouxe.
+  String? _justSentEmergencyId;
+
+  /// Já existe uma emergência deste paciente que a enfermagem ainda não
+  /// atendeu (pendente ou em atendimento). Enquanto isso, não cria outra.
+  bool get hasActiveEmergency =>
+      requests.any(
+        (r) => r.isEmergency && r.status != RequestStatus.attended,
+      ) ||
+      (_justSentEmergencyId != null &&
+          !requests.any((r) => r.id == _justSentEmergencyId));
 
   /// Começa a acompanhar as solicitações do paciente em tempo real
   /// (a lista se atualiza sozinha, inclusive quando a enfermagem muda o status).
@@ -33,6 +53,10 @@ class HomeController extends ChangeNotifier {
     _subscription = _repository.watchRequests().listen(
       (list) {
         requests = list;
+        if (_justSentEmergencyId != null &&
+            list.any((r) => r.id == _justSentEmergencyId)) {
+          _justSentEmergencyId = null; // a lista já mostra a emergência
+        }
         loading = false;
         notifyListeners();
       },
@@ -55,14 +79,24 @@ class HomeController extends ChangeNotifier {
     }
   }
 
-  /// Retorna `false` se a emergência não foi enviada.
-  Future<bool> sendEmergency() async {
+  /// Aciona a emergência uma única vez: ignora toques enquanto há um envio em
+  /// andamento ou uma emergência anterior ainda não atendida.
+  Future<EmergencyResult> sendEmergency() async {
+    if (sendingEmergency || hasActiveEmergency) {
+      return EmergencyResult.alreadyActive;
+    }
+    sendingEmergency = true;
+    notifyListeners();
     try {
-      await _repository.sendEmergency();
-      return true;
+      final request = await _repository.sendEmergency();
+      _justSentEmergencyId = request.id;
+      return EmergencyResult.sent;
     } catch (e) {
       debugPrint('Falha ao enviar emergência: $e');
-      return false;
+      return EmergencyResult.failed;
+    } finally {
+      sendingEmergency = false;
+      notifyListeners();
     }
   }
 
@@ -72,7 +106,14 @@ class HomeController extends ChangeNotifier {
   }
 
   @override
+  void notifyListeners() {
+    // O envio pode terminar depois que o paciente saiu da tela.
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
   void dispose() {
+    _disposed = true;
     _subscription?.cancel();
     super.dispose();
   }

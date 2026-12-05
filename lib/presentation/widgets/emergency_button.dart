@@ -13,10 +13,20 @@ import '../../core/theme/app_text_styles.dart';
 ///  - sininho que balança de tempos em tempos;
 ///  - encolhe ao pressionar + vibração forte no toque.
 /// Os efeitos param sozinhos se o aparelho estiver com "reduzir animações".
+///
+/// Estados: [busy] = enviando (ignora toques); [sent] = emergência já enviada
+/// e ainda não atendida (mostra "Emergência enviada" e não vibra mais).
 class EmergencyButton extends StatefulWidget {
-  const EmergencyButton({super.key, required this.onPressed});
+  const EmergencyButton({
+    super.key,
+    required this.onPressed,
+    this.busy = false,
+    this.sent = false,
+  });
 
   final VoidCallback onPressed;
+  final bool busy;
+  final bool sent;
 
   @override
   State<EmergencyButton> createState() => _EmergencyButtonState();
@@ -54,15 +64,22 @@ class _EmergencyButtonState extends State<EmergencyButton>
       animation: _controller,
       builder: (context, _) {
         final t = _controller.value;
-        final pulse = (math.sin(t * 2 * math.pi) + 1) / 2;
-        final shake = t < 0.2
-            ? math.sin(t / 0.2 * math.pi * 6) * 0.22 * (1 - t / 0.2)
-            : 0.0;
-        final shine = ((t - 0.45) / 0.35).clamp(0.0, 1.0);
+        // Enviando ou já enviada: o botão "acalma" (sem balanço nem faixa de luz).
+        final calm = widget.busy || widget.sent;
+        final pulse = calm ? 0.3 : (math.sin(t * 2 * math.pi) + 1) / 2;
+        final shake = calm || t >= 0.2
+            ? 0.0
+            : math.sin(t / 0.2 * math.pi * 6) * 0.22 * (1 - t / 0.2);
+        final shine = calm ? 0.0 : ((t - 0.45) / 0.35).clamp(0.0, 1.0);
+        final label = widget.busy
+            ? AppStrings.emergencySending
+            : widget.sent
+                ? AppStrings.emergencyActive
+                : AppStrings.emergency;
 
         return Semantics(
           button: true,
-          label: AppStrings.emergency,
+          label: label,
           child: AnimatedScale(
             scale: _pressed ? 0.97 : 1.0,
             duration: const Duration(milliseconds: 110),
@@ -105,27 +122,57 @@ class _EmergencyButtonState extends State<EmergencyButton>
                           highlightColor: Colors.transparent,
                           onHighlightChanged: (v) =>
                               setState(() => _pressed = v),
-                          onTap: () {
-                            HapticFeedback.heavyImpact();
-                            widget.onPressed();
-                          },
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Transform.rotate(
-                                angle: shake,
-                                child: const Icon(
-                                  Icons.notifications_active_outlined,
-                                  color: Colors.white,
-                                  size: 48,
+                          // Enquanto envia, o toque é ignorado.
+                          onTap: widget.busy
+                              ? null
+                              : () {
+                                  if (!widget.sent) {
+                                    HapticFeedback.heavyImpact();
+                                  }
+                                  widget.onPressed();
+                                },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                if (widget.busy)
+                                  const SizedBox(
+                                    width: 40,
+                                    height: 40,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 3.5,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                else if (widget.sent)
+                                  const Icon(
+                                    Icons.check_circle_outline,
+                                    color: Colors.white,
+                                    size: 48,
+                                  )
+                                else
+                                  Transform.rotate(
+                                    angle: shake,
+                                    child: const Icon(
+                                      Icons.notifications_active_outlined,
+                                      color: Colors.white,
+                                      size: 48,
+                                    ),
+                                  ),
+                                const SizedBox(width: 12),
+                                // FittedBox: "Emergência enviada" cabe em telas estreitas.
+                                Flexible(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      label,
+                                      style: AppTextStyles.emergency,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 12),
-                              const Text(
-                                AppStrings.emergency,
-                                style: AppTextStyles.emergency,
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),

@@ -50,6 +50,10 @@ class AppStrings {
   static const emergencySent = 'Emergência enviada! A equipe está a caminho.';
   static const emergencyFailed =
       'A emergência NÃO foi enviada. Use a campainha do leito ou chame a equipe.';
+  static const emergencySending = 'Enviando...';
+  static const emergencyActive = 'Emergência enviada';
+  static const emergencyAlreadySent =
+      'Sua emergência já foi enviada. A equipe está a caminho.';
   static const cancel = 'Cancelar';
   static const confirm = 'Confirmar';
 }

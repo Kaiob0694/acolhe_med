@@ -84,32 +84,54 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// `true` do primeiro toque até o fim do envio: toques seguidos no botão não
+  /// empilham vários diálogos de confirmação nem disparam vários envios.
+  bool _handlingEmergency = false;
+
   Future<void> _confirmEmergency() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text(AppStrings.emergencyTitle),
-        content: const Text(AppStrings.emergencyMessage),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(AppStrings.cancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.badge,
-              minimumSize: const Size(110, 44),
+    if (_handlingEmergency || _controller.sendingEmergency) return;
+    if (_controller.hasActiveEmergency) {
+      _showMessage(AppStrings.emergencyAlreadySent);
+      return;
+    }
+
+    _handlingEmergency = true;
+    try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text(AppStrings.emergencyTitle),
+          content: const Text(AppStrings.emergencyMessage),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text(AppStrings.cancel),
             ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(AppStrings.confirm),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    final ok = await _controller.sendEmergency();
-    if (!mounted) return;
-    _showMessage(ok ? AppStrings.emergencySent : AppStrings.emergencyFailed);
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.badge,
+                minimumSize: const Size(110, 44),
+              ),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text(AppStrings.confirm),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+
+      final result = await _controller.sendEmergency();
+      if (!mounted) return;
+      _showMessage(
+        switch (result) {
+          EmergencyResult.sent => AppStrings.emergencySent,
+          EmergencyResult.alreadyActive => AppStrings.emergencyAlreadySent,
+          EmergencyResult.failed => AppStrings.emergencyFailed,
+        },
+      );
+    } finally {
+      _handlingEmergency = false;
+    }
   }
 
   void _showMessage(String text) {
@@ -178,7 +200,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(height: 30),
                         EntranceAnimation(
                           delay: const Duration(milliseconds: 150),
-                          child: EmergencyButton(onPressed: _confirmEmergency),
+                          child: EmergencyButton(
+                            onPressed: _confirmEmergency,
+                            busy: _controller.sendingEmergency,
+                            sent: _controller.hasActiveEmergency,
+                          ),
                         ),
                         const SizedBox(height: 48),
                         _CategoryGrid(onTap: _openCategory),
