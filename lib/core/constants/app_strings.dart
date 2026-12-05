@@ -18,6 +18,19 @@ class AppStrings {
   static const loginTitle = 'Login';
   static const loginHelp =
       'O número de atendimento está na sua pulseira ou com a recepção.';
+  static const scanQr = 'Ler QR code da pulseira';
+  static const scanQrHint = 'Aponte a câmera para o QR code da pulseira.';
+  static const qrInvalid =
+      'QR code não reconhecido. Tente outro ou digite o número.';
+  static const cameraDenied =
+      'Sem acesso à câmera. Libere a câmera nas permissões do app ou digite o número de atendimento.';
+  static const typeNumber = 'Digitar o número';
+  static const nameTitle = 'Qual é o seu nome?';
+  static const nameMessage =
+      'Pulseira reconhecida! Informe seu nome para começar a usar o app.';
+  static const nameHint = 'Seu nome';
+  static const nameRequired = 'Informe seu nome para continuar.';
+  static const continueLabel = 'Continuar';
   static const logout = 'Sair';
   static const logoutTitle = 'Sair do app?';
   static const logoutMessage = 'Você precisará informar o atendimento de novo.';

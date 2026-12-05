@@ -13,6 +13,16 @@ class Patient {
     required this.attendanceNumber,
   });
 
+  /// Cópia com o nome trocado (usado quando a pessoa informa o próprio nome
+  /// ao entrar com a pulseira).
+  Patient copyWith({String? name}) => Patient(
+        id: id,
+        name: name ?? this.name,
+        bed: bed,
+        admissionDate: admissionDate,
+        attendanceNumber: attendanceNumber,
+      );
+
   factory Patient.fromJson(Map<String, dynamic> json) => Patient(
         id: json['id'] as String,
         name: json['name'] as String,

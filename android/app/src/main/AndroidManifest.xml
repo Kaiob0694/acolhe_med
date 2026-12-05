@@ -2,6 +2,9 @@
     <!-- Sem esta permissão o app instalado (release) não acessa a internet nem o Firebase.
          Nas versões debug/profile ela já vinha por outro arquivo. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Câmera: leitura do QR code da pulseira na tela de login. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <application
         android:label="acolhe_med"
         android:name="${applicationName}"

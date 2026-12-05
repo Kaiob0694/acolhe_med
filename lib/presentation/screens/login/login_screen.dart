@@ -8,7 +8,9 @@ import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../controllers/login_controller.dart';
 import '../../widgets/animated_logo.dart';
+import '../../widgets/name_dialog.dart';
 import '../../widgets/wave_header_painter.dart';
+import 'qr_scan_screen.dart';
 
 /// Abertura animada + login (conforme protótipo):
 ///
@@ -97,7 +99,24 @@ class _LoginScreenState extends State<LoginScreen>
 
     final ok = await _controller.login(text);
     if (!mounted || !ok) return;
+
+    // Número válido (digitado ou lido do QR): pede o nome de quem usa a pulseira.
+    final name = await NameDialog.show(context);
+    if (!mounted || name == null) return; // cancelou: continua no login
+    _controller.start(name);
     Navigator.pushReplacementNamed(context, AppRoutes.home);
+  }
+
+  /// Abre a câmera, lê o QR code da pulseira e segue o mesmo caminho do número digitado.
+  Future<void> _scanQr() async {
+    FocusScope.of(context).unfocus();
+    final code = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => const QrScanScreen()),
+    );
+    if (!mounted || code == null) return;
+    _attendance.text = code;
+    await _submit();
   }
 
   @override
@@ -286,7 +305,21 @@ class _LoginScreenState extends State<LoginScreen>
                         ),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: TextButton.icon(
+                  onPressed: _controller.loading ? null : _scanQr,
+                  icon: const Icon(Icons.qr_code_scanner),
+                  label: const Text(AppStrings.scanQr),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.blueDark,
+                    shape: const StadiumBorder(),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
               const Text(
                 AppStrings.loginHelp,
                 textAlign: TextAlign.center,
