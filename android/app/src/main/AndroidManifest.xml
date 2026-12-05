@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Sem esta permissão o app instalado (release) não acessa a internet nem o Firebase.
+         Nas versões debug/profile ela já vinha por outro arquivo. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="acolhe_med"
         android:name="${applicationName}"
